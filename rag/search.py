@@ -1,6 +1,8 @@
 import json
+
 import numpy as np
 from sqlalchemy import text
+
 from database.db import engine
 
 

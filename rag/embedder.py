@@ -1,4 +1,5 @@
 from sentence_transformers import SentenceTransformer
+
 from utils.config import get_embedding_model
 
 _model = None

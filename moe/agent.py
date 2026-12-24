@@ -1,4 +1,4 @@
-from moe.experts import summarize_news, summarize_financials, estimate_sentiment
+from moe.experts import estimate_sentiment, summarize_financials, summarize_news
 
 
 def _render_section(title, body):

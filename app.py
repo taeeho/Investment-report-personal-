@@ -1,14 +1,16 @@
 import html
+
 import streamlit as st
-from data.fetch_news import fetch_news
+from sqlalchemy.exc import SQLAlchemyError
+
 from data.fetch_financials import fetch_financials
+from data.fetch_news import fetch_news
+from database.create_tables import create_tables
+from moe.agent import run_experts
+from moe.router import route_experts
 from rag.embedder import embed_text
 from rag.search import search_similar
 from rag.store import store_embeddings
-from moe.router import route_experts
-from moe.agent import run_experts
-from database.create_tables import create_tables
-from sqlalchemy.exc import SQLAlchemyError
 
 st.set_page_config(
     page_title="개인 투자 리포트 AI",

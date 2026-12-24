@@ -1,5 +1,7 @@
 import json
+
 from sqlalchemy import text
+
 from database.db import engine
 
 
@@ -9,7 +11,7 @@ def store_embeddings(company, news_list, embeddings):
     if len(news_list) != len(embeddings):
         return 0
     rows = []
-    for item, emb in zip(news_list, embeddings):
+    for item, emb in zip(news_list, embeddings, strict=True):
         rows.append(
             {
                 "company": company,
