@@ -1,0 +1,30 @@
+[project]
+name = "investment-report"
+version = "0.1.0"
+description = "뉴스와 재무 정보를 모아 보여주는 개인 투자 리포트 데모"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "feedparser",
+    "numpy",
+    "pymysql[rsa]",
+    "python-dotenv",
+    "requests",
+    "sentence-transformers",
+    "sqlalchemy",
+    "streamlit",
+    "yfinance",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "S608"]

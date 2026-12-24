@@ -200,7 +200,7 @@ with input_col:
     company = st.text_input("기업명을 입력하세요", "삼성전자")
 with action_col:
     st.write("")
-    run_btn = st.button("분석 시작", use_container_width=True)
+    run_btn = st.button("분석 시작", width="stretch")
 
 st.write("")
 
