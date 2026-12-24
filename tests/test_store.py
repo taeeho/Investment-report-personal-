@@ -13,12 +13,8 @@ NOW = datetime(2026, 12, 25, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)
-def database(monkeypatch, tmp_path):
-    monkeypatch.setattr("database.db.get_database_url", lambda: f"sqlite:///{tmp_path}/test.db")
-    get_engine.cache_clear()
+def tables(sqlite_database):
     create_tables()
-    yield
-    get_engine.cache_clear()
 
 
 def article(number, published_at=NOW):

@@ -1,16 +1,7 @@
-import html
-
 import streamlit as st
-from sqlalchemy.exc import SQLAlchemyError
 
-from data.fetch_financials import FinancialsFetchError, fetch_financials
-from data.fetch_news import NewsFetchError, fetch_news
-from database.create_tables import create_tables
-from moe.agent import run_experts
-from moe.router import route_experts
-from rag.embedder import embed_text
-from rag.search import search_similar
-from rag.store import store_articles
+from analysis import DONE, run_analysis
+from utils.markdown import KST, article_line
 
 st.set_page_config(
     page_title="개인 투자 리포트 AI",
@@ -137,24 +128,37 @@ html, body, [data-testid="stAppViewContainer"] {
 )
 
 
-def render_news(items, empty_label):
-    if not items:
-        st.info(empty_label)
-        return
+def render_articles(articles, empty_message):
+    if articles:
+        st.markdown("\n".join(f"- {article_line(article)}" for article in articles))
+    else:
+        st.info(empty_message)
 
-    html_blocks = []
-    for item in items:
-        title = html.escape(str(item.get("title", "")).strip())
-        source = html.escape(str(item.get("source", "")).strip())
-        block = (
-            f'<div class="news-card">'
-            f'<p class="news-title">{title or "제목 없음"}</p>'
-            f'<p class="news-summary">{source}</p>'
-            f'</div>'
-        )
-        html_blocks.append(block)
 
-    st.markdown("\n".join(html_blocks), unsafe_allow_html=True)
+def render_result(result):
+    st.subheader(result.company)
+    analyzed_at = result.analyzed_at.astimezone(KST).strftime("%Y-%m-%d %H:%M")
+    if result.failed_steps:
+        failures = "\n".join(f"- {step.name}: {step.detail}" for step in result.failed_steps)
+        st.warning(f"일부 단계 실패 · {analyzed_at}\n\n{failures}")
+    else:
+        st.caption(f"분석 완료 · {analyzed_at}")
+    for step in result.steps:
+        if step.state != DONE and step not in result.failed_steps:
+            st.caption(f"{step.name}: {step.state}. {step.detail}")
+
+    news_tab, related_tab, report_tab = st.tabs(["최신 뉴스", "관련 기사", "리포트"])
+    with news_tab:
+        render_articles(result.news, "가져온 뉴스가 없습니다.")
+    with related_tab:
+        render_articles(result.related, "저장된 기사 중 관련 기사가 없습니다.")
+    with report_tab:
+        if result.stale_note:
+            st.info(result.stale_note)
+        if result.report:
+            st.markdown(result.report)
+        else:
+            st.info("리포트를 만들 뉴스와 재무 데이터가 없습니다.")
 
 
 with st.sidebar:
@@ -190,84 +194,19 @@ st.markdown(
 
 st.write("")
 
-input_col, action_col = st.columns([3, 1])
-with input_col:
-    company = st.text_input("기업명을 입력하세요", "삼성전자")
-    ticker = st.text_input("종목 코드(선택)", placeholder="005930.KS, AAPL")
-with action_col:
-    st.write("")
-    run_btn = st.button("분석 시작", width="stretch")
+with st.form("analysis", border=False):
+    company_column, ticker_column = st.columns(2)
+    company = company_column.text_input("회사명", "삼성전자", max_chars=100)
+    ticker = ticker_column.text_input("종목 코드 (선택)", max_chars=20)
+    submitted = st.form_submit_button("분석", type="primary")
 
-st.write("")
+if submitted and not company.strip():
+    st.warning("회사명을 입력하세요.")
+elif submitted:
+    progress = st.empty()
+    with progress.status("분석 중", expanded=True) as status:
+        st.session_state["result"] = run_analysis(company, ticker, status.write)
+    progress.empty()
 
-if run_btn:
-    db_ready = True
-    try:
-        create_tables()
-    except SQLAlchemyError:
-        db_ready = False
-        st.error(
-            "MySQL 연결에 실패했습니다. DB가 실행 중인지와 `.env` 설정을 확인하세요.",
-            icon="🚨",
-        )
-    with st.status("데이터 수집 및 분석 중...", expanded=True) as status:
-        st.write("뉴스 수집 중...")
-        try:
-            news_list = fetch_news(company)
-        except NewsFetchError as error:
-            news_list = []
-            st.warning(str(error))
-        st.write("재무 데이터 수집 중...")
-        try:
-            financials = fetch_financials(ticker)
-        except FinancialsFetchError as error:
-            financials = {}
-            st.warning(str(error))
-
-        st.write("RAG 검색 실행 중...")
-        if db_ready:
-            if news_list:
-                try:
-                    store_articles(company, news_list, embed_text)
-                except SQLAlchemyError:
-                    db_ready = False
-                    st.warning("임베딩 저장에 실패했습니다. DB 연결을 확인하세요.", icon="⚠️")
-            if db_ready:
-                query_emb = embed_text(f"{company} 실적 매출 영업이익 전망 위험")
-                try:
-                    retrieved = search_similar(query_emb, company)
-                except SQLAlchemyError:
-                    retrieved = []
-                    db_ready = False
-                    st.warning("RAG 검색에 실패했습니다. DB 연결을 확인하세요.", icon="⚠️")
-            else:
-                retrieved = []
-        else:
-            retrieved = []
-
-        st.write("MoE 분석 실행 중...")
-        experts = route_experts(company, bool(financials), bool(news_list))
-        report = run_experts(experts, news_list, financials, retrieved)
-        status.update(label="분석 완료", state="complete", expanded=False)
-
-    metric_cols = st.columns(3)
-    metric_cols[0].metric("수집 뉴스", len(news_list) if news_list else 0)
-    metric_cols[1].metric("RAG 결과", len(retrieved) if retrieved else 0)
-    metric_cols[2].metric("재무 데이터", "있음" if financials else "없음")
-    if not db_ready:
-        st.info("DB 미연결 상태로 RAG 기능이 비활성화되었습니다.")
-
-    st.write("")
-    tabs = st.tabs(["최신 뉴스", "RAG 관련 뉴스", "최종 리포트"])
-
-    with tabs[0]:
-        st.markdown("### 최신 뉴스 (원문)")
-        render_news(news_list, "수집된 뉴스가 없습니다.")
-
-    with tabs[1]:
-        st.markdown("### RAG로 찾은 관련 뉴스")
-        render_news(retrieved, "관련 뉴스가 없습니다.")
-
-    with tabs[2]:
-        st.markdown("### 최종 투자 리포트")
-        st.markdown(report)
+if "result" in st.session_state:
+    render_result(st.session_state["result"])
