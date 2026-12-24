@@ -2,6 +2,8 @@ import math
 import re
 from collections import Counter
 
+from utils.markdown import article_line, escape_markdown
+
 POSITIVE_WORDS = ("상승", "급등", "호조", "확대", "증가", "계약", "성장", "최대", "흑자")
 NEGATIVE_WORDS = (
     "하락", "급락", "부진", "리콜", "소송", "경고", "위기", "감소", "둔화", "적자", "손실", "낙폭", "리스크", "우려",
@@ -20,11 +22,7 @@ _PHRASES = (
 
 
 def summarize_news(news_list, max_items=5):
-    lines = []
-    for item in news_list[:max_items]:
-        title = item.get("title", "")
-        link = item.get("link", "")
-        lines.append(f"- {title} ({link})")
+    lines = [f"- {article_line(item)}" for item in news_list[:max_items]]
     return "\n".join(lines) if lines else "- 관련 뉴스가 없습니다."
 
 
@@ -80,7 +78,7 @@ FINANCIAL_LINES = (
 def summarize_financials(financials):
     lines = []
     if financials.get("shortName"):
-        lines.append(f"- 기업명: {financials['shortName']}")
+        lines.append(f"- 기업명: {escape_markdown(financials['shortName'])}")
     if _is_number(financials.get("marketCap")):
         amount = _format_amount(financials["marketCap"], financials.get("currency"))
         lines.append(f"- 시가총액: {amount}")

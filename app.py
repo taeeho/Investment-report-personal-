@@ -101,13 +101,6 @@ html, body, [data-testid="stAppViewContainer"] {
   font-size: 14px;
 }
 
-.report {
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.05) 100%);
-  border-radius: 16px;
-  padding: 18px 20px;
-}
-
 .stButton > button {
   background: linear-gradient(90deg, var(--accent) 0%, #f6d28b 100%);
   color: #1a140a;
@@ -277,4 +270,4 @@ if run_btn:
 
     with tabs[2]:
         st.markdown("### 최종 투자 리포트")
-        st.markdown(f'<div class="report">{report}</div>', unsafe_allow_html=True)
+        st.markdown(report)
