@@ -3,7 +3,7 @@ import html
 import streamlit as st
 from sqlalchemy.exc import SQLAlchemyError
 
-from data.fetch_financials import fetch_financials
+from data.fetch_financials import FinancialsFetchError, fetch_financials
 from data.fetch_news import NewsFetchError, fetch_news
 from database.create_tables import create_tables
 from moe.agent import run_experts
@@ -200,6 +200,7 @@ st.write("")
 input_col, action_col = st.columns([3, 1])
 with input_col:
     company = st.text_input("기업명을 입력하세요", "삼성전자")
+    ticker = st.text_input("종목 코드(선택)", placeholder="005930.KS, AAPL")
 with action_col:
     st.write("")
     run_btn = st.button("분석 시작", width="stretch")
@@ -224,7 +225,11 @@ if run_btn:
             news_list = []
             st.warning(str(error))
         st.write("재무 데이터 수집 중...")
-        financials = fetch_financials(company)
+        try:
+            financials = fetch_financials(ticker)
+        except FinancialsFetchError as error:
+            financials = {}
+            st.warning(str(error))
 
         st.write("RAG 검색 실행 중...")
         if db_ready:

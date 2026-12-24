@@ -1,3 +1,5 @@
+import math
+
 NEGATIVE_KEYWORDS = ["하락", "급락", "부진", "리콜", "소송", "경고", "위기", "감소"]
 POSITIVE_KEYWORDS = ["상승", "급등", "호조", "확대", "계약", "성장", "최대"]
 
@@ -26,22 +28,42 @@ def estimate_sentiment(news_list):
     return "뉴스 헤드라인 기준으로는 중립에 가깝습니다."
 
 
+def _format_amount(value, currency):
+    unit = {"KRW": "원", "USD": " 달러"}.get(currency, f" {currency}" if currency else "")
+    if value < 10**8:
+        return f"{value:,.0f}{unit}"
+    trillions, hundred_millions = divmod(int(value) // 10**8, 10**4)
+    parts = []
+    if trillions:
+        parts.append(f"{trillions:,}조")
+    if hundred_millions:
+        parts.append(f"{hundred_millions:,}억")
+    return " ".join(parts) + unit
+
+
+def _is_number(value):
+    return isinstance(value, (int, float)) and math.isfinite(value)
+
+
+FINANCIAL_LINES = (
+    ("trailingPE", "PER(최근 12개월)", "{:,.2f}배"),
+    ("forwardPE", "PER(예상)", "{:,.2f}배"),
+    ("priceToBook", "PBR", "{:,.2f}배"),
+    ("profitMargins", "순이익률", "{:.1%}"),
+    ("revenueGrowth", "매출 성장률", "{:.1%}"),
+    ("earningsGrowth", "이익 성장률", "{:.1%}"),
+    ("trailingAnnualDividendYield", "배당 수익률(최근 12개월)", "{:.2%}"),
+)
+
+
 def summarize_financials(financials):
-    if not financials:
-        return "- 재무 데이터가 없습니다."
     lines = []
-    label_map = {
-        "shortName": "기업명",
-        "marketCap": "시가총액",
-        "trailingPE": "TTM PER",
-        "forwardPE": "FWD PER",
-        "priceToBook": "PBR",
-        "profitMargins": "순이익률",
-        "revenueGrowth": "매출 성장률",
-        "earningsGrowth": "이익 성장률",
-        "dividendYield": "배당 수익률",
-    }
-    for key, label in label_map.items():
-        if key in financials and financials[key] is not None:
-            lines.append(f"- {label}: {financials[key]}")
+    if financials.get("shortName"):
+        lines.append(f"- 기업명: {financials['shortName']}")
+    if _is_number(financials.get("marketCap")):
+        amount = _format_amount(financials["marketCap"], financials.get("currency"))
+        lines.append(f"- 시가총액: {amount}")
+    for key, label, template in FINANCIAL_LINES:
+        if _is_number(financials.get(key)):
+            lines.append(f"- {label}: {template.format(financials[key])}")
     return "\n".join(lines) if lines else "- 재무 데이터가 없습니다."
