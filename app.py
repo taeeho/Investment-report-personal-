@@ -10,7 +10,7 @@ from moe.agent import run_experts
 from moe.router import route_experts
 from rag.embedder import embed_text
 from rag.search import search_similar
-from rag.store import store_embeddings
+from rag.store import store_articles
 
 st.set_page_config(
     page_title="개인 투자 리포트 AI",
@@ -234,10 +234,8 @@ if run_btn:
         st.write("RAG 검색 실행 중...")
         if db_ready:
             if news_list:
-                news_texts = [item["title"] for item in news_list]
-                news_embs = embed_text(news_texts)
                 try:
-                    store_embeddings(company, news_list, news_embs)
+                    store_articles(company, news_list, embed_text)
                 except SQLAlchemyError:
                     db_ready = False
                     st.warning("임베딩 저장에 실패했습니다. DB 연결을 확인하세요.", icon="⚠️")

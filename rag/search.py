@@ -1,9 +1,13 @@
-import json
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import text
+from sqlalchemy import func, select
 
-from database.db import engine
+from database.db import get_engine
+from database.tables import news_articles
+from utils.config import get_embedding_model
+
+MAX_AGE = timedelta(days=30)
 
 
 def _cosine_similarity(vec_a, vec_b):
@@ -15,39 +19,23 @@ def _cosine_similarity(vec_a, vec_b):
     return float(np.dot(a, b) / denom)
 
 
-def search_similar(query_embedding, company, limit=5):
-    if not query_embedding:
-        return []
-    with engine.begin() as conn:
-        rows = conn.execute(
-            text(
-                """
-                SELECT title, link, published, content, embedding
-                FROM news_embeddings
-                WHERE company = :company
-                """
-            ),
-            {"company": company},
-        ).fetchall()
-    scored = []
-    for row in rows:
-        try:
-            emb = json.loads(row[4])
-        except Exception:
-            emb = None
-        if not emb:
-            continue
-        score = _cosine_similarity(query_embedding, emb)
-        scored.append((score, row))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    results = []
-    for _, row in scored[:limit]:
-        results.append(
-            {
-                "title": row[0],
-                "link": row[1],
-                "published": row[2],
-                "source": row[3],
-            }
-        )
-    return results
+def search_similar(query_embedding, company, limit=5, now=None):
+    oldest = (now or datetime.now(UTC)).astimezone(UTC).replace(tzinfo=None) - MAX_AGE
+    columns = news_articles.c
+    query = select(columns.title, columns.source, columns.link, columns.published_at, columns.embedding).where(
+        columns.company == company.strip(),
+        columns.model == get_embedding_model(),
+        func.coalesce(columns.published_at, columns.fetched_at) >= oldest,
+    )
+    with get_engine().connect() as connection:
+        rows = connection.execute(query).all()
+    rows.sort(key=lambda row: _cosine_similarity(query_embedding, row.embedding), reverse=True)
+    return [
+        {
+            "title": row.title,
+            "source": row.source,
+            "link": row.link,
+            "published_at": row.published_at.replace(tzinfo=UTC) if row.published_at else None,
+        }
+        for row in rows[:limit]
+    ]

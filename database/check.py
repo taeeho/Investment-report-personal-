@@ -3,12 +3,12 @@ import sys
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from database.db import engine
+from database.db import get_engine
 
 
 def main():
     try:
-        with engine.connect() as conn:
+        with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
     except (SQLAlchemyError, RuntimeError) as error:
         print(f"DB 연결 실패: {getattr(error, 'orig', error)}", file=sys.stderr)
