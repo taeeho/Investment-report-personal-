@@ -12,7 +12,7 @@
 ## Action
 - UI/흐름: `app.py`에서 데이터 수집 → 임베딩 생성 → 저장 → 검색 → MoE 요약 순서로 연결.
 - 뉴스/재무 수집: Google News RSS와 yfinance로 빠르게 결과를 확보하도록 구현.
-- 임베딩: `sentence-transformers/all-MiniLM-L6-v2`를 기본으로 사용해 로컬에서도 실행 가능한 경량 모델 선택.
+- 임베딩: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`를 기본으로 사용. 처음 쓰던 `all-MiniLM-L6-v2`는 영어 모델이라 한국어 질의 5개 중 1개만 맞는 기사를 1위로 올렸고, 다국어 모델은 5개 모두 맞았다.
 - DB: MySQL을 사용하되, 벡터 전용 확장이 없으므로 임베딩을 JSON 문자열로 저장하고 앱에서 코사인 유사도로 계산.
 - MoE: 복잡한 라우팅 대신 요약/감성/재무/리스크 섹션으로 단순화해 데모에 필요한 가독성 확보.
 

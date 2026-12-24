@@ -240,7 +240,7 @@ if run_btn:
                     db_ready = False
                     st.warning("임베딩 저장에 실패했습니다. DB 연결을 확인하세요.", icon="⚠️")
             if db_ready:
-                query_emb = embed_text(company)
+                query_emb = embed_text(f"{company} 실적 매출 영업이익 전망 위험")
                 try:
                     retrieved = search_similar(query_emb, company)
                 except SQLAlchemyError:

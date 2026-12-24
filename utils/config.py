@@ -6,6 +6,8 @@ from sqlalchemy.engine import URL
 
 load_dotenv()
 
+DEFAULT_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
 
 def get_env(key, default=None):
     value = os.getenv(key)
@@ -24,4 +26,4 @@ def get_database_url():
 
 
 def get_embedding_model():
-    return get_env("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+    return get_env("EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)
