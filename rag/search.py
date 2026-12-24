@@ -47,7 +47,7 @@ def search_similar(query_embedding, company, limit=5):
                 "title": row[0],
                 "link": row[1],
                 "published": row[2],
-                "summary": row[3],
+                "source": row[3],
             }
         )
     return results

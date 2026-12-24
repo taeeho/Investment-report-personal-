@@ -4,7 +4,7 @@ import streamlit as st
 from sqlalchemy.exc import SQLAlchemyError
 
 from data.fetch_financials import fetch_financials
-from data.fetch_news import fetch_news
+from data.fetch_news import NewsFetchError, fetch_news
 from database.create_tables import create_tables
 from moe.agent import run_experts
 from moe.router import route_experts
@@ -152,11 +152,11 @@ def render_news(items, empty_label):
     html_blocks = []
     for item in items:
         title = html.escape(str(item.get("title", "")).strip())
-        summary = html.escape(str(item.get("summary", "")).strip())
+        source = html.escape(str(item.get("source", "")).strip())
         block = (
             f'<div class="news-card">'
             f'<p class="news-title">{title or "제목 없음"}</p>'
-            f'<p class="news-summary">{summary or "요약 없음"}</p>'
+            f'<p class="news-summary">{source}</p>'
             f'</div>'
         )
         html_blocks.append(block)
@@ -218,14 +218,18 @@ if run_btn:
         )
     with st.status("데이터 수집 및 분석 중...", expanded=True) as status:
         st.write("뉴스 수집 중...")
-        news_list = fetch_news(company)
+        try:
+            news_list = fetch_news(company)
+        except NewsFetchError as error:
+            news_list = []
+            st.warning(str(error))
         st.write("재무 데이터 수집 중...")
         financials = fetch_financials(company)
 
         st.write("RAG 검색 실행 중...")
         if db_ready:
             if news_list:
-                news_texts = [f"{item.get('title','')} {item.get('summary','')}" for item in news_list]
+                news_texts = [item["title"] for item in news_list]
                 news_embs = embed_text(news_texts)
                 try:
                     store_embeddings(company, news_list, news_embs)

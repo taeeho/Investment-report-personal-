@@ -17,8 +17,8 @@ def store_embeddings(company, news_list, embeddings):
                 "company": company,
                 "title": item.get("title"),
                 "link": item.get("link"),
-                "published": item.get("published"),
-                "content": item.get("summary"),
+                "published": str(item.get("published_at") or ""),
+                "content": item.get("source"),
                 "embedding": json.dumps(emb),
             }
         )
