@@ -2,7 +2,7 @@ from moe.experts import estimate_sentiment, summarize_financials, summarize_news
 
 
 def _render_section(title, body):
-    return f"### {title}\n{body}\n"
+    return f"#### {title}\n{body}\n"
 
 
 def run_experts(experts, news_list, financials, retrieved):

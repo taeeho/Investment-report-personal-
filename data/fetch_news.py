@@ -27,7 +27,7 @@ def fetch_news(company, max_items=10):
         response = requests.get(RSS_URL, params=params, timeout=TIMEOUT_SECONDS)
         response.raise_for_status()
     except requests.RequestException as error:
-        raise NewsFetchError("Google News 에 접속하지 못했습니다.") from error
+        raise NewsFetchError("Google News에 접속하지 못했습니다.") from error
 
     feed = feedparser.parse(response.content)
     if not feed.entries and (feed.bozo or not feed.get("version")):

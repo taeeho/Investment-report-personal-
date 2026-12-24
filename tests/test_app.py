@@ -75,7 +75,7 @@ def test_success():
         ("fetch_news", NewsFetchError("뉴스 접속 실패"), "뉴스 접속 실패"),
         ("fetch_financials", FinancialsFetchError("재무 접속 실패"), "재무 접속 실패"),
         ("embed_text", EmbeddingError("모델 없음"), "모델 없음"),
-        ("create_tables", RuntimeError("'cryptography' package is required"), "MySQL 에 연결하지 못했습니다"),
+        ("create_tables", RuntimeError("'cryptography' package is required"), "MySQL에 연결하지 못했습니다"),
     ],
 )
 def test_one_failed_step_is_reported(monkeypatch, target, error, message):
@@ -89,7 +89,8 @@ def test_one_failed_step_is_reported(monkeypatch, target, error, message):
 def test_database_down(monkeypatch, tmp_path):
     monkeypatch.setattr("database.db.get_database_url", lambda: f"sqlite:///{tmp_path}/missing/test.db")
     at = analyze()
-    assert "MySQL 에 연결하지 못했습니다" in page_text(at)
+    assert "MySQL에 연결하지 못했습니다" in page_text(at)
+    assert at.tabs[1].info[0].value == "관련 기사를 검색하지 못했습니다."
     assert "가나전자 기사 1" in at.tabs[2].markdown[0].value
 
 
@@ -104,6 +105,8 @@ def test_stored_articles_are_labelled_when_news_fails(monkeypatch):
 def test_everything_failed_shows_no_report(monkeypatch):
     monkeypatch.setattr(analysis, "fetch_news", fail_with(NewsFetchError("뉴스 접속 실패")))
     at = analyze(ticker="")
+    assert at.tabs[0].info[0].value == "뉴스를 가져오지 못했습니다."
+    assert at.tabs[1].info[0].value == "최근 30일 안에 저장된 기사가 없습니다."
     assert at.tabs[2].info[0].value == "리포트를 만들 뉴스와 재무 데이터가 없습니다."
     assert "재무 데이터: 건너뜀" in page_text(at)
 

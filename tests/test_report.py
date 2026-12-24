@@ -37,6 +37,6 @@ def test_article_line_without_source_or_date():
 
 def test_report_has_headings_and_no_html():
     report = run_experts(["summary", "sentiment", "fundamental"], [ARTICLE], {"shortName": "A*B"}, [])
-    assert re.findall(r"^### (.+)$", report, re.M) == ["핵심 뉴스 요약", "시장 심리(헤드라인 기반)", "재무 요약"]
+    assert re.findall(r"^#### (.+)$", report, re.M) == ["핵심 뉴스 요약", "시장 심리(헤드라인 기반)", "재무 요약"]
     assert "<div" not in report
     assert "- 기업명: A\\*B" in report

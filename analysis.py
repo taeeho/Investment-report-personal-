@@ -18,7 +18,11 @@ EMPTY = "결과 없음"
 FAILED = "실패"
 SKIPPED = "건너뜀"
 
-DATABASE_ERROR = "MySQL 에 연결하지 못했습니다. 서버가 켜져 있는지와 .env 설정을 확인하세요."
+NEWS = "뉴스 수집"
+FINANCIALS = "재무 데이터"
+RELATED = "관련 기사 검색"
+
+DATABASE_ERROR = "MySQL에 연결하지 못했습니다. 서버가 켜져 있는지와 .env 설정을 확인하세요."
 
 
 @dataclass(frozen=True)
@@ -73,39 +77,36 @@ def run_analysis(company, ticker="", on_progress=lambda message: None):
 
 
 def _collect_news(company):
-    name = "뉴스 수집"
     try:
         news = fetch_news(company)
     except NewsFetchError as error:
-        return [], Step(name, FAILED, str(error))
-    return news, Step(name, DONE if news else EMPTY)
+        return [], Step(NEWS, FAILED, str(error))
+    return news, Step(NEWS, DONE if news else EMPTY)
 
 
 def _collect_financials(ticker):
-    name = "재무 데이터"
     if not ticker.strip():
-        return {}, Step(name, SKIPPED, "종목 코드를 입력하지 않았습니다.")
+        return {}, Step(FINANCIALS, SKIPPED, "종목 코드를 입력하지 않았습니다.")
     try:
         financials = fetch_financials(ticker)
     except FinancialsFetchError as error:
-        return {}, Step(name, FAILED, str(error))
+        return {}, Step(FINANCIALS, FAILED, str(error))
     if not financials:
-        return {}, Step(name, EMPTY, "종목 코드를 확인하세요.")
-    return financials, Step(name, DONE)
+        return {}, Step(FINANCIALS, EMPTY, "종목 코드를 확인하세요.")
+    return financials, Step(FINANCIALS, DONE)
 
 
 def _find_related(company, news):
-    name = "관련 기사 검색"
     try:
         create_tables()
     except (SQLAlchemyError, RuntimeError):  # 드라이버의 인증 오류는 RuntimeError 로 온다
-        return [], Step(name, FAILED, DATABASE_ERROR)
+        return [], Step(RELATED, FAILED, DATABASE_ERROR)
     try:
         store_articles(company, news, embed_text)
         # 회사명으로 이미 거른 기사라서 회사명만으로는 순위가 갈리지 않는다.
         related = search_similar(embed_text(f"{company} 실적 매출 영업이익 전망 위험"), company)
     except EmbeddingError as error:
-        return [], Step(name, FAILED, str(error))
+        return [], Step(RELATED, FAILED, str(error))
     except SQLAlchemyError:
-        return [], Step(name, FAILED, "기사를 저장하거나 불러오지 못했습니다.")
-    return related, Step(name, DONE if related else EMPTY)
+        return [], Step(RELATED, FAILED, "기사를 저장하거나 불러오지 못했습니다.")
+    return related, Step(RELATED, DONE if related else EMPTY)

@@ -30,5 +30,5 @@ def fetch_financials(ticker):
     except Exception as error:
         if getattr(getattr(error, "response", None), "status_code", None) == 404:
             return {}
-        raise FinancialsFetchError("Yahoo Finance 에서 재무 데이터를 받지 못했습니다.") from error
+        raise FinancialsFetchError("Yahoo Finance에서 재무 데이터를 받지 못했습니다.") from error
     return {key: info[key] for key in FIELDS if info.get(key) is not None}
