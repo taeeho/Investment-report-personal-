@@ -42,7 +42,7 @@ Streamlit 기반으로 만든 **개인 투자 리포트 데모 프로젝트**입
 
 ## 실행 방법
 
-[uv](https://docs.astral.sh/uv/)와 MySQL 8 이상이 필요합니다.
+[uv](https://docs.astral.sh/uv/)와 MySQL이 필요합니다(MySQL 9.4에서 확인).
 
 ```bash
 # 1) 의존성 설치, git hook 연결
