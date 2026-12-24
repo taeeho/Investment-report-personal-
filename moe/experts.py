@@ -1,7 +1,22 @@
 import math
+import re
+from collections import Counter
 
-NEGATIVE_KEYWORDS = ["하락", "급락", "부진", "리콜", "소송", "경고", "위기", "감소"]
-POSITIVE_KEYWORDS = ["상승", "급등", "호조", "확대", "계약", "성장", "최대"]
+POSITIVE_WORDS = ("상승", "급등", "호조", "확대", "증가", "계약", "성장", "최대", "흑자")
+NEGATIVE_WORDS = (
+    "하락", "급락", "부진", "리콜", "소송", "경고", "위기", "감소", "둔화", "적자", "손실", "낙폭", "리스크", "우려",
+)
+
+# "적자 확대"와 "적자 축소"처럼 앞말에 따라 뜻이 뒤집히는 표현은 낱말보다 먼저 본다.
+_BAD = r"(?:적자|손실|부채|낙폭|리스크|소송|우려)"
+_LINK = rf"(?:\s|폭|규모|사상|역대|이|가|은|는|을|를|{_BAD})*"
+_PHRASES = (
+    (re.compile(rf"{_BAD}{_LINK}(?:확대|최대|증가|급증|심화)"), "부정"),
+    (re.compile(rf"최대\s*(?:하락|급락|감소|{_BAD})"), "부정"),
+    (re.compile(r"성장(?:세|률)?\s*(?:둔화|정체|감소|하락)"), "부정"),
+    (re.compile(r"계약\s*(?:해지|취소|파기)"), "부정"),
+    (re.compile(rf"{_BAD}{_LINK}(?:축소|감소|해소|완화)"), "긍정"),
+)
 
 
 def summarize_news(news_list, max_items=5):
@@ -13,19 +28,25 @@ def summarize_news(news_list, max_items=5):
     return "\n".join(lines) if lines else "- 관련 뉴스가 없습니다."
 
 
+def classify_headline(title):
+    found = set()
+    for pattern, label in _PHRASES:
+        title, count = pattern.subn(" ", title)
+        if count:
+            found.add(label)
+    if any(word in title for word in POSITIVE_WORDS):
+        found.add("긍정")
+    if any(word in title for word in NEGATIVE_WORDS):
+        found.add("부정")
+    return found.pop() if len(found) == 1 else "중립"
+
+
 def estimate_sentiment(news_list):
-    score = 0
-    for item in news_list:
-        title = item.get("title", "")
-        if any(word in title for word in POSITIVE_KEYWORDS):
-            score += 1
-        if any(word in title for word in NEGATIVE_KEYWORDS):
-            score -= 1
-    if score > 0:
-        return "뉴스 헤드라인 기준으로는 긍정 신호가 더 많습니다."
-    if score < 0:
-        return "뉴스 헤드라인 기준으로는 부정 신호가 더 많습니다."
-    return "뉴스 헤드라인 기준으로는 중립에 가깝습니다."
+    counts = Counter(classify_headline(item["title"]) for item in news_list)
+    return (
+        f"긍정 {counts['긍정']} · 부정 {counts['부정']} · 중립 {counts['중립']}\n\n"
+        "제목에 나온 키워드로 센 값이며 기사 내용은 반영하지 않습니다."
+    )
 
 
 def _format_amount(value, currency):
