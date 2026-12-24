@@ -1,6 +1,8 @@
 import os
+from urllib.parse import unquote
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import URL
 
 load_dotenv()
 
@@ -11,12 +13,14 @@ def get_env(key, default=None):
 
 
 def get_database_url():
-    user = get_env("DB_USER", "root")
-    password = get_env("DB_PASSWORD", "")
-    host = get_env("DB_HOST", "127.0.0.1")
-    port = get_env("DB_PORT", "3306")
-    name = get_env("DB_NAME", "personal")
-    return f"mysql+pymysql://{user}:{password}@{host}:{port}/{name}"
+    return URL.create(
+        "mysql+pymysql",
+        username=unquote(get_env("DB_USER", "root")),
+        password=unquote(get_env("DB_PASSWORD", "")),
+        host=get_env("DB_HOST", "127.0.0.1"),
+        port=int(get_env("DB_PORT", "3306")),
+        database=get_env("DB_NAME", "personal"),
+    )
 
 
 def get_embedding_model():
