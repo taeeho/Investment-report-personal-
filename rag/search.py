@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from database.db import get_engine
 from database.tables import news_articles
@@ -20,12 +20,15 @@ def _cosine_similarity(vec_a, vec_b):
 
 
 def search_similar(query_embedding, company, limit=5, now=None):
-    oldest = (now or datetime.now(UTC)).astimezone(UTC).replace(tzinfo=None) - MAX_AGE
+    newest = (now or datetime.now(UTC)).astimezone(UTC).replace(tzinfo=None)
+    oldest = newest - MAX_AGE
     columns = news_articles.c
     query = select(columns.title, columns.source, columns.link, columns.published_at, columns.embedding).where(
         columns.company == company.strip(),
         columns.model == get_embedding_model(),
         func.coalesce(columns.published_at, columns.fetched_at) >= oldest,
+        # 수집 시각은 MySQL DATETIME 이 초 단위로 반올림해 저장하므로 상한은 발행일에만 건다.
+        or_(columns.published_at.is_(None), columns.published_at <= newest),
     )
     with get_engine().connect() as connection:
         rows = connection.execute(query).all()

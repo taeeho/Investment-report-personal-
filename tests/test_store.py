@@ -70,10 +70,21 @@ def test_articles_older_than_30_days_are_skipped():
     assert [item["title"] for item in search()] == ["기사 2"]
 
 
+def test_articles_published_after_search_time_are_skipped():
+    articles = [article(1, NOW + timedelta(days=7)), article(2, NOW + timedelta(seconds=1)), article(3, NOW)]
+    store_articles("가나전자", articles, embed)
+    assert [item["title"] for item in search()] == ["기사 3"]
+
+
 def test_undated_article_uses_fetch_time():
     store_articles("가나전자", [article(1, None)], embed, now=NOW)
     assert search()[0]["published_at"] is None
     assert search_similar([1.0, 4.0, 0.5], "가나전자", now=NOW + timedelta(days=31)) == []
+
+
+def test_undated_article_is_kept_when_fetch_time_is_rounded_up():
+    store_articles("가나전자", [article(1, None)], embed, now=NOW + timedelta(milliseconds=500))
+    assert len(search()) == 1
 
 
 def test_models_do_not_mix(monkeypatch):
